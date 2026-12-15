@@ -1,0 +1,334 @@
+{
+  "name": "AI E-commerce Order Manager - Manual Trigger",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d7cd45ac-e555-43d6-beea-bee7d2826023",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Manual Trigger testing data.\n// Edit these values to test a different customer order.\nconst sampleOrder = {\n  customerName: \"Rahul Sharma\",\n  email: \"rahul@example.com\",\n  items: [\n    { product: \"T-Shirt\", quantity: 2, price: 499 },\n    { product: \"Shoes\", quantity: 1, price: 1299 }\n  ],\n  paymentStatus: \"paid\"\n};\n\n// Use incoming data if you later connect another input node;\n// otherwise use the sample order above.\nconst incoming = $json.body ?? $json;\nconst input = incoming && Object.keys(incoming).length ? incoming : sampleOrder;\n\nconst items = Array.isArray(input.items) ? input.items : [];\nconst errors = [];\n\nif (!input.customerName) errors.push(\"customerName is required\");\nif (!input.email) errors.push(\"email is required\");\nif (items.length === 0) errors.push(\"At least one item is required\");\n\nfor (const [index, item] of items.entries()) {\n  if (!item.product) errors.push(`Item ${index + 1}: product is required`);\n  if (!Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0) {\n    errors.push(`Item ${index + 1}: quantity must be greater than 0`);\n  }\n  if (!Number.isFinite(Number(item.price)) || Number(item.price) < 0) {\n    errors.push(`Item ${index + 1}: price must be 0 or greater`);\n  }\n}\n\nif (errors.length) {\n  return [{ json: { success: false, status: \"invalid\", errors } }];\n}\n\nconst normalizedItems = items.map(item => ({\n  product: String(item.product),\n  quantity: Number(item.quantity),\n  price: Number(item.price),\n  lineTotal: Number(item.quantity) * Number(item.price)\n}));\n\nconst subtotal = normalizedItems.reduce((sum, item) => sum + item.lineTotal, 0);\nconst shipping = subtotal >= 1000 ? 0 : 50;\nconst total = subtotal + shipping;\nconst paymentStatus = String(input.paymentStatus || \"pending\").toLowerCase();\n\nreturn [{\n  json: {\n    success: true,\n    orderId: `ORD-${Date.now()}`,\n    orderStatus: paymentStatus === \"paid\" ? \"confirmed\" : \"pending_payment\",\n    customer: {\n      name: String(input.customerName),\n      email: String(input.email)\n    },\n    items: normalizedItems,\n    subtotal,\n    shipping,\n    total,\n    paymentStatus,\n    currency: \"INR\",\n    message: paymentStatus === \"paid\"\n      ? \"Order received and confirmed.\"\n      : \"Order received. Payment is pending.\"\n  }\n}];"
+      },
+      "id": "28f3e38c-b7a1-4b41-82fd-f4445a1facfb",
+      "name": "Validate & Calculate Order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o",
+          "mode": "list",
+          "cachedResultName": "aditya rokade ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "success",
+              "displayName": "success",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "orderId",
+              "displayName": "orderId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "orderStatus",
+              "displayName": "orderStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer",
+              "displayName": "customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "items",
+              "displayName": "items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "subtotal",
+              "displayName": "subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "shipping",
+              "displayName": "shipping",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "paymentStatus",
+              "displayName": "paymentStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        0
+      ],
+      "id": "cc3ee8d5-dbc2-4182-a7a0-f9b7f693f40b",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "RyKnlzIYH4mRml6u",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Validate & Calculate Order').item.json.customer.email }}",
+        "subject": "Your Order Has Been Confirmed!",
+        "message": "=Hello {{ $('Validate & Calculate Order').item.json.customer.name }},  Thank you for shopping with us!  Your Order ID: {{ $('Validate & Calculate Order').item.json.orderId }}  Total Amount: ₹{{ $('Validate & Calculate Order').item.json.total }}  Payment Status: {{ $('Validate & Calculate Order').item.json.paymentStatus }}  Thank you for shopping with us!",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        -64
+      ],
+      "id": "a4ee1523-b656-4c59-9614-92ffa9b251be",
+      "name": "Send a message",
+      "webhookId": "12655aa2-d61a-40e7-bbf2-22dfa312cdfb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EeOe1z9rx44N47us",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "dbb35e4b-6876-4b5b-a4a4-59b296cfa441",
+              "leftValue": "={{ $('Validate & Calculate Order').item.json.paymentStatus }}",
+              "rightValue": "paid",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        704,
+        0
+      ],
+      "id": "1b9a2e7d-b10e-45ab-9a0d-382a770fb1f0",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Validate & Calculate Order').item.json.customer.email }}",
+        "subject": "Your Payment Is Pending",
+        "message": "=Hello {{ $('Validate & Calculate Order').item.json.customer.name }},  We have received your order!  Order ID: {{ $('Validate & Calculate Order').item.json.orderId }}  Total Amount: ₹{{ $('Validate & Calculate Order').item.json.total }}  Payment Status: Pending  Please complete your payment to confirm your order.  Thank you for shopping with us!",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        128
+      ],
+      "id": "3bd21cbd-7abe-4baf-9f05-0383a55baa09",
+      "name": "Send a message1",
+      "webhookId": "6d86a13f-2516-4235-afa0-14783ec2384d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EeOe1z9rx44N47us",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate & Calculate Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Calculate Order": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f8a5596c-5832-41f1-95c7-a0bd9ea6e362",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9bb2ab1a49ba4c0e99e4ae77b8db58c1d20e1956a20674e9e0f719996a88fe56"
+  },
+  "nodeGroups": [],
+  "id": "hX1decFLwPHcrvf9",
+  "tags": []
+}
